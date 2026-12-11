@@ -1,0 +1,66 @@
+{
+  "realm": "airflow",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "clients": [
+    {
+      "clientId": "airflow",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "airflow-client-secret",
+      "redirectUris": ["http://localhost:18080/*", "http://localhost:18080/**"],
+      "webOrigins": ["http://localhost:18080", "*"],
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "username": "legit",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "legit@company.com",
+      "firstName": "Legit",
+      "lastName": "Employee",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "attacker",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "attacker@evilcompany.com",
+      "firstName": "Evil",
+      "lastName": "Attacker",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hacker",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "hacker@notcompany.com",
+      "firstName": "Not",
+      "lastName": "Hacker",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
