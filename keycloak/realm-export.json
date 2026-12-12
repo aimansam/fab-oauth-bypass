@@ -62,6 +62,21 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "control@evil.net",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "control@evil.net",
+      "firstName": "Control",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ]
     }
   ]
 }

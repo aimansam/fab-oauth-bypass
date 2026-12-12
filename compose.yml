@@ -1,3 +1,26 @@
+x-airflow-common: &airflow-common
+  image: apache/airflow:3.4.1
+  environment: &airflow-env
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: "81HqDtbqAywKSOumSha3BhWNOdQ26slT6K0YaZeZyPs="
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    # Airflow 3 defaults to SimpleAuthManager. The FAB provider ships in the
+    # image and provides the OAuth login flow used by this lab.
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__FAB__CONFIG_FILE: /opt/airflow/webserver_config.py
+    AIRFLOW__API__SECRET_KEY: "supersecretkey"
+    AIRFLOW__API_AUTH__JWT_SECRET: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    # Host-reachable address used for browser-facing Keycloak URLs
+    # (written to .env by setup.sh).
+    HOST_IP: ${HOST_IP:-127.0.0.1}
+  volumes:
+    - ./config/webserver_config.py:/opt/airflow/webserver_config.py:ro
+  depends_on:
+    postgres:
+      condition: service_healthy
+    airflow-init:
+      condition: service_completed_successfully
+
 services:
   postgres:
     image: postgres:15
@@ -19,7 +42,7 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HTTP_PORT: 28080
-      KC_HOSTNAME: "http://192.168.0.102:28080"
+      KC_HOSTNAME: "http://${HOST_IP:-127.0.0.1}:28080"
       KC_HOSTNAME_STRICT: "false"
     ports:
       - "28080:28080"
@@ -33,13 +56,16 @@ services:
       start_period: 20s
 
   airflow-init:
-    image: apache/airflow:2.10.4
+    <<: *airflow-common
     entrypoint: /bin/bash
     command:
       - -c
       - |
-        pip install apache-airflow-providers-fab 2>/dev/null
+        set -e
         airflow db migrate
+        # Keep the FAB provider schema current (idempotent; db migrate already
+        # creates the FABDBManager tables when FabAuthManager is configured).
+        airflow fab-db migrate
         airflow users create \
           --username admin \
           --firstname Admin \
@@ -48,51 +74,23 @@ services:
           --email admin@company.com \
           --password admin 2>/dev/null || true
         echo "[+] Airflow DB initialized"
-    environment:
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-      AIRFLOW__CORE__FERNET_KEY: "81HqDtbqAywKSOumSha3BhWNOdQ26slT6K0YaZeZyPs="
-      AIRFLOW__WEBSERVER__SECRET_KEY: "supersecretkey"
     depends_on:
       postgres:
         condition: service_healthy
 
-  airflow-webserver:
-    image: apache/airflow:2.10.4
-    entrypoint: /bin/bash
-    command:
-      - -c
-      - |
-        pip install apache-airflow-providers-fab 2>/dev/null
-        airflow webserver
+  airflow-api-server:
+    <<: *airflow-common
+    command: ["api-server", "--host", "0.0.0.0", "--port", "8080"]
     ports:
       - "18080:8080"
-    environment:
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-      AIRFLOW__CORE__FERNET_KEY: "81HqDtbqAywKSOumSha3BhWNOdQ26slT6K0YaZeZyPs="
-      AIRFLOW__WEBSERVER__SECRET_KEY: "supersecretkey"
-      AIRFLOW__API__AUTH_BACKENDS: "airflow.api.auth.backend.session"
-    volumes:
-      - ./config/webserver_config.py:/opt/airflow/webserver_config.py:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-      airflow-init:
-        condition: service_completed_successfully
-      keycloak:
-        condition: service_healthy
 
   airflow-scheduler:
-    image: apache/airflow:2.10.4
-    command: scheduler
-    environment:
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
-      AIRFLOW__CORE__FERNET_KEY: "81HqDtbqAywKSOumSha3BhWNOdQ26slT6K0YaZeZyPs="
-      AIRFLOW__WEBSERVER__SECRET_KEY: "supersecretkey"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      airflow-init:
-        condition: service_completed_successfully
+    <<: *airflow-common
+    command: ["scheduler"]
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: ["dag-processor"]
 
 volumes:
   pgdata:
