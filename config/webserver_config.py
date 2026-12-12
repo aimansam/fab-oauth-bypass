@@ -17,10 +17,10 @@ OAUTH_PROVIDERS = [
         "remote_app": {
             "client_id": "airflow",
             "client_secret": "airflow-client-secret",
-            "api_base_url": "http://keycloak:8080/realms/airflow/protocol/openid-connect",
-            "access_token_url": "http://keycloak:8080/realms/airflow/protocol/openid-connect/token",
-            "authorize_url": "http://localhost:28080/realms/airflow/protocol/openid-connect/auth",
-            "server_metadata_url": "http://keycloak:8080/realms/airflow/.well-known/openid-configuration",
+            "api_base_url": "http://192.168.0.102:28080/realms/airflow/protocol/openid-connect",
+            "access_token_url": "http://192.168.0.102:28080/realms/airflow/protocol/openid-connect/token",
+            "authorize_url": "http://192.168.0.102:28080/realms/airflow/protocol/openid-connect/auth",
+            "server_metadata_url": "http://192.168.0.102:28080/realms/airflow/.well-known/openid-configuration",
             "client_kwargs": {
                 "scope": "openid email profile",
             },
@@ -55,7 +55,7 @@ class VulnerableSecurityManager(BASE_SM):
     def oauth_user_info(self, provider, response=None):
         if provider == "keycloak":
             me = self.oauth_remotes[provider].get(
-                "http://keycloak:8080/realms/airflow/protocol/openid-connect/userinfo",
+                "http://192.168.0.102:28080/realms/airflow/protocol/openid-connect/userinfo",
             )
             data = me.json()
             return {

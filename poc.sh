@@ -9,13 +9,13 @@ CYAN='\033[96m'
 RESET='\033[0m'
 
 AIRFLOW="http://localhost:18080"
-KEYCLOAK_EXT="http://localhost:28080"
+KEYCLOAK_EXT="http://keycloak:28080"
 REALM="airflow"
 CLIENT_ID="airflow"
 
 # Keycloak internal hostname → host-accessible URL
 kc_rewrite() {
-    echo "$1" | sed 's|http://keycloak:8080|http://localhost:28080|g'
+    echo "$1"
 }
 
 echo -e "${BOLD}============================================${RESET}"

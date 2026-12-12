@@ -2,7 +2,8 @@
   "realm": "airflow",
   "enabled": true,
   "sslRequired": "none",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
   "clients": [
     {
       "clientId": "airflow",
@@ -10,8 +11,8 @@
       "protocol": "openid-connect",
       "publicClient": false,
       "secret": "airflow-client-secret",
-      "redirectUris": ["http://localhost:18080/*", "http://localhost:18080/**"],
-      "webOrigins": ["http://localhost:18080", "*"],
+      "redirectUris": ["*"],
+      "webOrigins": ["*"],
       "directAccessGrantsEnabled": true,
       "standardFlowEnabled": true
     }
